@@ -1,0 +1,55 @@
+name: build
+on:
+  workflow_call:
+    inputs:
+      version: {type: string, required: true}
+      release: {type: boolean, default: false}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git github-cli openssh meson ninja cmake pkgconf python \
+            sudo weston labwc libdrm libinput wayland wayland-protocols libxkbcommon pixman seatd \
+            hwdata libdisplay-info libliftoff mesa libxml2 cairo pango glib2 librsvg libpng \
+            xorg-xwayland xcb-util-wm xcb-util-renderutil xcb-util-cursor libegl fontconfig dbus
+      - uses: actions/checkout@v4
+      - name: Set version and repository
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          [[ $V =~ ^[0-9]+\.[0-9]+\.[0-9a-z.]+$ ]] || { echo "bad version $V"; exit 1; }
+          sed -i "s/^__version__ = .*/__version__ = \"$V\"/" multiseat/__init__.py
+          echo "REPO = \"$GITHUB_REPOSITORY\"" > multiseat/_repo.py
+        shell: bash
+      - name: Unit tests
+        run: |
+          pacman -S --noconfirm --needed python-pyqt6
+          useradd -m tester && cp -r . /tmp/t && chown -R tester /tmp/t
+          cd /tmp/t && runuser -u tester -- env HOME=/home/tester USER=tester QT_QPA_PLATFORM=offscreen timeout 600 python -m unittest discover -s tests -t .
+      - name: Fetch pinned sources
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [[ $RELEASE == true && ! -f packaging/sources.lock ]]; then
+            echo "Commit packaging/sources.lock (from a test build) before releasing"; exit 1
+          fi
+          bash packaging/fetch-sources.sh
+        shell: bash
+      - name: Build patched compositor and lease manager
+        run: |
+          bash build-stack.sh
+          mkdir -p build
+          tar -C /opt/multiseat -czf build/stack.tar.gz stack
+      - name: Compile installer and package
+        run: |
+          ./build.sh
+          bash packaging/pack.sh "${{ inputs.version }}" "$GITHUB_REPOSITORY"
+          cp packaging/sources.lock dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multiseat
+          path: dist/

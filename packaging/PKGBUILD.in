@@ -1,0 +1,19 @@
+pkgname=multiseat-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Several independent Wayland desktops on one computer"
+arch=('x86_64')
+url="https://github.com/@REPO@"
+license=('GPL-2.0-only')
+depends=(sudo polkit weston labwc libdrm libinput wayland libxkbcommon pixman seatd hwdata
+         libdisplay-info libliftoff mesa libxml2 cairo pango glib2 librsvg libpng xorg-xwayland
+         xcb-util-wm xcb-util-renderutil xcb-util-cursor pipewire pipewire-pulse wireplumber bluez-utils)
+options=(!strip)
+install=multiseat.install
+source=("$url/releases/download/v$pkgver/multiseat-$pkgver-x86_64.tar.gz")
+noextract=("multiseat-$pkgver-x86_64.tar.gz")
+sha256sums=('@SHA@')
+
+package() {
+  bsdtar -xpf "$srcdir/multiseat-$pkgver-x86_64.tar.gz" -C "$pkgdir"
+}

@@ -1,0 +1,15 @@
+post_install() {
+  systemd-sysusers multiseat.conf
+  systemctl daemon-reload
+  echo "Finish setup:"
+  echo "  sudo usermod -aG multiseat YOUR_USER"
+  echo "  sudo systemctl enable --now multiseatd"
+  echo "Then log out and in. Consider taking a system snapshot before adding seats."
+}
+post_upgrade() {
+  systemctl daemon-reload
+  systemctl try-restart multiseatd
+}
+pre_remove() {
+  bash /opt/multiseat/uninstall.sh --cleanup-only
+}

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multiseat"
+version = "0.4.0"
+description = "Cross-distribution multiseat manager with a graphical layout editor"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "multiseat contributors" }]
+keywords = ["multiseat", "wayland", "kms", "drm", "seat", "linux"]
+classifiers = [
+  "Environment :: Console",
+  "Environment :: X11 Applications :: Qt",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Systems Administration",
+]
+dependencies = []
+
+[project.optional-dependencies]
+gui = ["PyQt6>=6.4"]
+
+[project.scripts]
+multiseat = "multiseat.cli:main"
+multiseat-gui = "multiseat.gui.app:main"
+multiseat-agent = "multiseat.agent:main"
+
+[tool.setuptools.packages.find]
+include = ["multiseat*"]
